@@ -1,0 +1,43 @@
+name: qtgame-probe
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+    inputs:
+      enable_actions:
+        description: 'Enable write actions (resolve finished run & start best job)'
+        required: false
+        default: 'true'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
+      ignore_human_due:
+        description: 'Bypass human.due guard during automated runs'
+        required: false
+        default: 'true'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Probe qtgame state & actions
+        env:
+          QTGAME_BASE_URL: https://qtgame.fun
+          QTGAME_STATE_PATH: /api/game
+          QTGAME_COOKIE: ${{ secrets.QTGAME_COOKIE }}
+          QTGAME_ENABLE_ACTIONS: ${{ inputs.enable_actions || vars.QTGAME_ENABLE_ACTIONS || 'false' }}
+          QTGAME_IGNORE_HUMAN_DUE: ${{ inputs.ignore_human_due || vars.QTGAME_IGNORE_HUMAN_DUE || 'false' }}
+        run: |
+          echo "ENABLE_ACTIONS=$QTGAME_ENABLE_ACTIONS IGNORE_HUMAN_DUE=$QTGAME_IGNORE_HUMAN_DUE"
+          npx --yes tsx bot.ts
